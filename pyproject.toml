@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dwg2dxf"
+version = "0.1.0"
+description = "Convert AutoCAD DWG files to DXF — practical, batchable, Linux-friendly"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "zheimr" }]
+requires-python = ">=3.8"
+keywords = ["dwg", "dxf", "autocad", "cad", "gis", "conversion"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics :: Graphics Conversion",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+dependencies = [
+    "aspose-cad>=24.0",
+]
+
+[project.optional-dependencies]
+verify = ["ezdxf>=1.0"]
+all    = ["ezdxf>=1.0"]
+
+[project.scripts]
+dwg2dxf = "dwg2dxf.cli:main"
+
+[project.urls]
+Homepage      = "https://github.com/zheimr/DWG-to-DXF-Converter"
+Issues        = "https://github.com/zheimr/DWG-to-DXF-Converter/issues"
+Repository    = "https://github.com/zheimr/DWG-to-DXF-Converter"
