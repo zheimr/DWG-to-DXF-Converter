@@ -38,6 +38,13 @@ foreach(name CMAKE_C_COMPILER CMAKE_TOOLCHAIN_FILE CMAKE_OSX_DEPLOYMENT_TARGET
   endif()
 endforeach()
 
+set(engine_c_flags "${CMAKE_C_FLAGS}")
+if(APPLE)
+  # LibreDWG sets _POSIX_C_SOURCE, which hides memmem() in the macOS headers.
+  string(APPEND engine_c_flags " -D_DARWIN_C_SOURCE")
+endif()
+list(APPEND engine_args "-DCMAKE_C_FLAGS=${engine_c_flags}")
+
 if(CMAKE_STRIP AND NOT MSVC)
   set(strip_command COMMAND "${CMAKE_STRIP}" "${engine_dir}/${engine_name}")
 endif()

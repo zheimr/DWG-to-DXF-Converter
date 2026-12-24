@@ -78,10 +78,13 @@ def find_engine() -> Path:
 
 def engine_version() -> str:
     """Return the version line of the engine, for example ``LibreDWG 0.15``."""
-    out = subprocess.run(
-        [str(find_engine()), "--version"], capture_output=True, text=True, check=True
-    )
-    return "LibreDWG " + out.stdout.split()[-1]
+    engine = str(find_engine())
+    for flag in ("--version", "-i"):  # builds without getopt_long only know -i
+        proc = subprocess.run([engine, flag], capture_output=True, text=True)
+        match = re.search(r"^dwg2dxf (\d\S*)", proc.stdout, re.MULTILINE)
+        if match:
+            return f"LibreDWG {match.group(1)}"
+    raise ConversionError(f"{engine} does not report a LibreDWG version")
 
 
 def read_dwg_version(path: Path) -> str:
@@ -136,9 +139,9 @@ def run_engine(
             # gets a plain relative name whatever the drawing is called.
             source = "input.dwg"
             shutil.copyfile(src, Path(tmp) / source)
-        cmd = [str(engine), "-v0", "-y"]
+        cmd = [str(engine), "-v0"]
         if target:
-            cmd += ["--as", target.lower()]
+            cmd += ["-a", target.lower()]
         cmd += ["-o", "output.dxf", source]
         try:
             proc = subprocess.run(
