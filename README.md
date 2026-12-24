@@ -1,126 +1,147 @@
-# DWG → DXF Converter
+# DWG to DXF Converter
 
-A no-fuss Python CLI for converting AutoCAD `.dwg` files to `.dxf` (text format that `ezdxf`, QGIS, GIS pipelines, etc. can actually parse).
+[![CI](https://github.com/zheimr/DWG-to-DXF-Converter/actions/workflows/ci.yml/badge.svg)](https://github.com/zheimr/DWG-to-DXF-Converter/actions/workflows/ci.yml)
 
-Built because:
-- `libredwg-tools` is **not packaged** on Debian/Ubuntu (you have to build from source — and it's slow and fragile).
-- ODA File Converter is a Windows/Mac GUI tool; no clean Linux pipeline.
-- Existing Python alternatives are commercial or read-only.
-
-This tool wraps **Aspose.CAD for Python** (commercial, has a free tier with output watermark for evaluation) and adds:
-- Clean CLI: `dwg2dxf input.dwg`
-- Batch mode: `dwg2dxf ./drawings/*.dwg --out ./dxf/`
-- Glob patterns + recursion
-- `.NET` globalization workaround baked in (you don't need to remember the env var)
-- Skips already-converted files unless `--force`
-- Honest error messages and progress
-
-## Install
+Convert AutoCAD `.dwg` drawings to `.dxf` from the command line or from Python,
+on Linux, macOS and Windows. No AutoCAD, no license key, no watermark.
 
 ```bash
 pip install dwg2dxf
+dwg2dxf drawing.dwg
 ```
 
-Or directly:
+Text, blocks, dimensions, hatches, layers and layouts stay what they are, so
+`ezdxf`, QGIS and other DXF readers can work with them.
+
+![The same drawing converted with version 0.1.0 and version 0.2.0](docs/before-after.png)
+
+*The same [test drawing](tests/fixtures/README.md), converted with 0.1.0
+(Aspose.CAD, evaluation mode) and 0.2.0 (LibreDWG), drawn with ezdxf. The counts
+cover all layouts.*
+
+## Install
+
+**pip** (Python 3.9 or newer). The converter is inside the package, so there is
+nothing else to install:
 
 ```bash
-pip install aspose-cad ezdxf
-git clone https://github.com/zheimr/DWG-to-DXF-Converter
-cd DWG-to-DXF-Converter
-pip install -e .
+pip install dwg2dxf
+pip install "dwg2dxf[verify]"   # adds ezdxf for --verify
 ```
 
-## Usage
+**Docker:**
 
 ```bash
-# Single file
-dwg2dxf my_drawing.dwg
-# → my_drawing.dxf
-
-# Specify output
-dwg2dxf my_drawing.dwg -o out/drawing.dxf
-
-# Batch (whole directory)
-dwg2dxf ./drawings/ --out ./dxf/
-
-# Recursive
-dwg2dxf ./projects/ --recursive --out ./dxf/
-
-# Glob
-dwg2dxf "site_*.dwg" --out ./dxf/
-
-# Verify result with ezdxf
-dwg2dxf my_drawing.dwg --verify
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/data" \
+  ghcr.io/zheimr/dwg-to-dxf-converter drawing.dwg
 ```
 
-### Python API
+**From source.** This compiles LibreDWG, which needs a C compiler and takes a
+few minutes:
+
+```bash
+pip install git+https://github.com/zheimr/DWG-to-DXF-Converter
+```
+
+## Use
+
+```bash
+dwg2dxf plan.dwg                          # writes plan.dxf next to it
+dwg2dxf plan.dwg -o out/plan.dxf          # choose the output file
+dwg2dxf drawings/ -o dxf/                 # a folder
+dwg2dxf projects/ -r -o dxf/ -j 4         # with subfolders, 4 at a time
+dwg2dxf "site_*.dwg" -o dxf/              # a pattern
+dwg2dxf plan.dwg --dxf-version R2010      # for software that needs an older DXF
+dwg2dxf plan.dwg --verify                 # read the result back and count what is in it
+```
+
+Existing DXF files are left alone unless you pass `--force`. With `-r`, the
+output folder gets the same subfolders as the input, so two drawings called
+`plan.dwg` never end up in one file.
+
+The exit code is `0` when everything was converted, `1` when there was no DWG to
+convert, and `2` when at least one drawing failed. A failed drawing never leaves
+a half-written DXF behind.
+
+### Python
 
 ```python
-from dwg2dxf import convert
+from dwg2dxf import batch_convert, convert
 
-# Single file
-convert('input.dwg', 'output.dxf')
+convert("plan.dwg", "plan.dxf")
+convert("plan.dwg", "plan_2010.dxf", version="R2010", timeout=60)
 
-# Batch
-from dwg2dxf import batch_convert
-results = batch_convert(['a.dwg', 'b.dwg'], output_dir='./dxf/')
-print(f"Converted: {results['ok']}, Failed: {results['failed']}")
+result = batch_convert(["a.dwg", "b.dwg"], output_dir="dxf", jobs=4)
+print(result["ok"], result["failed"], result["skipped"])
 ```
 
-## What works, what doesn't
+`convert` raises `ConversionError` with the reason when a drawing cannot be
+converted.
 
-✅ **Works**:
-- DWG → DXF for AutoCAD 2000+ files
-- Most geometry preserved (LINE, POLYLINE, CIRCLE, ARC, ELLIPSE)
-- Layer names retained
-- Coordinates preserved exactly
-- Layouts, blocks, viewports
+## What was tested
 
-⚠️ **Caveats**:
-- Default export is **DXF R12 (AC1009)** — old format. Some entities downgrade:
-  - `INSERT` blocks may become exploded `POLYLINE`s
-  - `TEXT` / `MTEXT` may be partially lost
-  - Hatches preserved as outlines
-- Free Aspose.CAD tier adds a **small evaluation watermark** to output. Get a license from Aspose for clean output.
-- Speed: ~30-90s for a 50MB DWG on a modern CPU (single-threaded).
-- Output DXF can be **30-100× larger** than the source DWG (text format).
+**Against AutoCAD.** [One drawing saved in six DWG versions](https://github.com/DomCR/ACadSharp/tree/7a10fa3516e88af79794a40c11a3e02b3eb7f549/samples),
+R2000 to R2018, comes with DXF files that AutoCAD wrote. The output has the same
+entities in every layout and block, the same layers, and the same position and
+text for every line, circle, arc, text, block and dimension. CI repeats
+[this comparison](tests/test_corpus.py) on Linux, macOS and Windows.
 
-❌ **Not supported**:
-- DWG password protection
-- 3D solids (will downgrade to wireframe)
-- Custom ARX/ObjectDBX entities
+**On other people's drawings.** 425 DWG files from public GitHub repositories
+(floor plans, city maps, machine parts, keyboard plates; R14 to R2018) all
+converted, and ezdxf could read every result. There is no AutoCAD reference for
+these, so this shows that they open, not that every detail is right.
 
-## Alternatives to consider
+| DWG version | Result |
+|---|---|
+| R2000, 2004, 2007, 2010, 2013, 2018 | Same content as AutoCAD's own DXF in the test drawings |
+| R13, R14 | Converted, written as R2000 DXF, small differences from AutoCAD |
+| R12 and older | **Blocks and dimensions can go missing.** The tool prints a warning |
 
-| Tool | Open source? | Setup | Output quality |
-|------|---|---|---|
-| **This tool** (aspose-cad backend) | ❌ (free tier) | `pip install` | Good, R12 default |
-| **libredwg** (`dwg2dxf`) | ✅ GPL | Compile from source on Linux | Good, multi-version |
-| **ODA File Converter** | ❌ (free for personal) | Windows/Mac GUI, headless via wine | Best |
-| **QCAD CE** | ✅ GPL | Build from source | Good |
-| **AutoCAD `SaveAs`** | ❌ paid | Windows | Reference |
+AutoCAD 2018 to 2026 all save as "R2018" DWG.
 
-If you need true open source for production: spend the afternoon building **libredwg** from source. This tool is for "just need it working today".
+## Known limits
 
-## Why not libredwg?
+- Civil 3D and AutoCAD Architecture objects come out as proxy entities, which
+  most programs cannot show.
+- `--dxf-version` goes down to R2000 and never above the version of the drawing.
+- Colors from a color book (such as RAL) lose their exact shade.
+- Password-protected drawings are untested.
+- This is not a DXF to DWG converter.
 
-Tried. Build hangs on submodule init in standard Docker images, requires `swig`, `autoconf-archive`, and CA cert fixes. Not packaged in Debian Stable, Ubuntu 22.04, or Ubuntu 24.04 repos as of mid-2026. If someone gets a clean Dockerfile working, PR welcome — happy to make this a multi-backend tool.
-
-## License
-
-MIT — see [LICENSE](LICENSE). Note that aspose-cad has its own commercial license; this wrapper code is MIT but the actual conversion happens through Aspose.
-
-## Contributing
-
-PRs welcome. Especially want:
-- libredwg backend with automatic fallback
-- ODA File Converter wrapper (when installed)
-- Better DXF version control (currently locked to R12 from Aspose default)
-- Conversion options (precision, layer filter, etc.)
-- Tests with sample DWG files
+A drawing that converts badly is worth an
+[issue](https://github.com/zheimr/DWG-to-DXF-Converter/issues). Please attach the
+file if you may share it.
 
 ## Real-world use case
 
-This was extracted from a fiber optic infrastructure GIS project where we needed to extract manhole coordinates from 8 CAD drawings (350 MB total) of a municipal fiber network. After conversion to DXF, we used `ezdxf` to read polylines on `Mobese_EK ODASI_TIP 10` layer and converted CAD coordinates to WGS84 via `pyproj`. End-to-end pipeline in ~50 lines of Python.
+This was extracted from a fiber optic infrastructure GIS project where we needed
+to extract manhole coordinates from 8 CAD drawings (350 MB total) of a municipal
+fiber network. After conversion to
+DXF, we used `ezdxf` to read polylines on `Mobese_EK ODASI_TIP 10` layer and
+converted CAD coordinates to WGS84 via `pyproj`. See
+[`examples/extract_from_cad.py`](examples/extract_from_cad.py).
 
-If you have a similar GIS-from-CAD use case and want a tip: AutoCAD drawings are usually in a local projected CRS. You'll need to find one reference point with known WGS84 coordinates to derive the affine transformation. Once anchored, all geometries flow.
+If you have a similar GIS-from-CAD use case and want a tip: AutoCAD drawings are
+usually in a local projected CRS. You'll need to find one reference point with
+known WGS84 coordinates to derive the affine transformation. Once anchored, all
+geometries flow.
+
+## Development
+
+```bash
+pip install -e ".[test]"
+python tests/fetch_corpus.py   # optional, 23 MB of drawings for the AutoCAD comparison
+python -m pytest
+```
+
+To use another build of LibreDWG, set `DWG2DXF_ENGINE` to the path of its
+`dwg2dxf` program.
+
+## License
+
+The Python code is under the [MIT license](LICENSE). The conversion is done by
+[LibreDWG](https://www.gnu.org/software/libredwg/), a separate program that the
+wheels and the Docker image contain and that is under the GNU GPL, version 3 or
+later. Using the converter puts no conditions on your drawings or on code that
+calls it. If you pass on the package or the image, the GPL applies to the
+LibreDWG program inside. See [licenses/THIRD_PARTY.md](licenses/THIRD_PARTY.md).

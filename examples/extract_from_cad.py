@@ -36,11 +36,14 @@ def extract_layer_centroids(
 
     items = []
     for entity in msp:
-        if entity.dxftype() != "POLYLINE":
+        if entity.dxftype() == "LWPOLYLINE":
+            verts = [(v.x, v.y) for v in entity.vertices_in_wcs()]
+        elif entity.dxftype() == "POLYLINE":
+            verts = [(v.x, v.y) for v in entity.points_in_wcs()]
+        else:
             continue
         if layer_keyword.lower() not in entity.dxf.layer.lower():
             continue
-        verts = [(v.dxf.location.x, v.dxf.location.y) for v in entity.vertices]
         if not verts:
             continue
         cx = sum(v[0] for v in verts) / len(verts)

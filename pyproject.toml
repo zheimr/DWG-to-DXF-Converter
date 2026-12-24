@@ -1,40 +1,66 @@
 [build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+requires = ["scikit-build-core>=0.11"]
+build-backend = "scikit_build_core.build"
 
 [project]
 name = "dwg2dxf"
-version = "0.1.0"
-description = "Convert AutoCAD DWG files to DXF — practical, batchable, Linux-friendly"
+dynamic = ["version"]
+description = "Convert AutoCAD DWG drawings to DXF on Linux, macOS and Windows. No AutoCAD needed."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT AND GPL-3.0-or-later"
+license-files = ["LICENSE", "licenses/*"]
 authors = [{ name = "zheimr" }]
-requires-python = ">=3.8"
-keywords = ["dwg", "dxf", "autocad", "cad", "gis", "conversion"]
+requires-python = ">=3.9"
+keywords = ["dwg", "dxf", "autocad", "cad", "gis", "conversion", "libredwg", "ezdxf"]
 classifiers = [
     "Development Status :: 4 - Beta",
+    "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: POSIX :: Linux",
-    "Operating System :: Microsoft :: Windows",
     "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Topic :: Multimedia :: Graphics :: Graphics Conversion",
     "Topic :: Scientific/Engineering :: GIS",
 ]
-dependencies = [
-    "aspose-cad>=24.0",
-]
 
 [project.optional-dependencies]
 verify = ["ezdxf>=1.0"]
-all    = ["ezdxf>=1.0"]
+test = ["ezdxf>=1.0", "pytest>=7"]
 
 [project.scripts]
 dwg2dxf = "dwg2dxf.cli:main"
 
 [project.urls]
-Homepage      = "https://github.com/zheimr/DWG-to-DXF-Converter"
-Issues        = "https://github.com/zheimr/DWG-to-DXF-Converter/issues"
-Repository    = "https://github.com/zheimr/DWG-to-DXF-Converter"
+Homepage = "https://github.com/zheimr/DWG-to-DXF-Converter"
+Issues = "https://github.com/zheimr/DWG-to-DXF-Converter/issues"
+Changelog = "https://github.com/zheimr/DWG-to-DXF-Converter/blob/main/CHANGELOG.md"
+
+[tool.scikit-build]
+minimum-version = "0.11"
+wheel.py-api = "py3"
+wheel.packages = ["dwg2dxf"]
+cmake.build-type = "Release"
+sdist.include = ["licenses", "tests"]
+sdist.exclude = [".github", "docs"]
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "dwg2dxf/__init__.py"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.cibuildwheel]
+build = "cp312-*"
+build-frontend = "build"
+test-extras = ["test"]
+test-command = "pytest {project}/tests"
+
+[tool.cibuildwheel.linux]
+manylinux-x86_64-image = "manylinux_2_28"
+manylinux-aarch64-image = "manylinux_2_28"
+
+[tool.cibuildwheel.windows]
+archs = ["AMD64"]
