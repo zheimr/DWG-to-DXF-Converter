@@ -5,7 +5,7 @@ import ezdxf
 import pytest
 
 from dwg2dxf import ConversionError, convert, engine_version, verify_dxf
-from dwg2dxf.engine import _drop_null_entries
+from dwg2dxf.engine import _drop_null_entries, find_engine
 
 
 def texts(doc):
@@ -14,6 +14,11 @@ def texts(doc):
         for layout in doc.layouts
         for entity in layout.query("TEXT MTEXT")
     }
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_engine_needs_no_visual_cpp_runtime():
+    assert b"vcruntime140" not in find_engine().read_bytes().lower()
 
 
 def test_engine_runs():

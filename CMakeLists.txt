@@ -29,9 +29,11 @@ set(engine_args
     -DBUILD_TESTING=OFF
     -DLIBREDWG_DISABLE_JSON=ON
     -DDISABLE_WERROR=ON
-    -DENABLE_LTO=OFF)
+    -DENABLE_LTO=OFF
+    # Link the C runtime in, so Windows needs no Visual C++ Redistributable.
+    -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
 foreach(name CMAKE_C_COMPILER CMAKE_TOOLCHAIN_FILE CMAKE_OSX_DEPLOYMENT_TARGET
-             CMAKE_OSX_ARCHITECTURES CMAKE_MSVC_RUNTIME_LIBRARY)
+             CMAKE_OSX_ARCHITECTURES)
   if(DEFINED ${name} AND NOT "${${name}}" STREQUAL "")
     string(REPLACE ";" "$<SEMICOLON>" value "${${name}}")
     list(APPEND engine_args "-D${name}=${value}")
