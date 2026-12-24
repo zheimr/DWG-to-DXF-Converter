@@ -7,8 +7,8 @@ dist/
 venv/
 *.dxf
 *.dwg
-*.DWG
 !tests/fixtures/*.dwg
+tests/corpus/
 .pytest_cache/
 .coverage
 .idea/
