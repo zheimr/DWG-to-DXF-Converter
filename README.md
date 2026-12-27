@@ -6,7 +6,7 @@ Convert AutoCAD `.dwg` drawings to `.dxf` from the command line or from Python,
 on Linux, macOS and Windows. No AutoCAD, no license key, no watermark.
 
 ```bash
-pip install dwg2dxf
+pip install dwg2dxf --no-index --find-links https://github.com/zheimr/DWG-to-DXF-Converter/releases/expanded_assets/v0.2.0
 dwg2dxf drawing.dwg
 ```
 
@@ -21,13 +21,16 @@ cover all layouts.*
 
 ## Install
 
-**pip** (Python 3.9 or newer). The converter is inside the package, so there is
-nothing else to install:
+**pip** (Python 3.9 or newer). This takes the package for your system from the
+[release page](https://github.com/zheimr/DWG-to-DXF-Converter/releases/latest):
 
 ```bash
-pip install dwg2dxf
-pip install "dwg2dxf[verify]"   # adds ezdxf for --verify
+pip install dwg2dxf --no-index --find-links https://github.com/zheimr/DWG-to-DXF-Converter/releases/expanded_assets/v0.2.0
+pip install ezdxf   # only for --verify
 ```
+
+The converter is inside the package, so there is nothing else to install. There
+are packages for Linux and macOS on x86-64 and ARM, and for Windows on x86-64.
 
 **Docker:**
 

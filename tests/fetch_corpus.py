@@ -1,6 +1,8 @@
 """Download the drawings for test_corpus.py into tests/corpus."""
 import hashlib
+import http.client
 import sys
+import time
 import urllib.request
 from pathlib import Path
 
@@ -24,14 +26,24 @@ SHA256 = {
 }
 
 
+def download(url: str, attempts: int = 5) -> bytes:
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=60) as response:
+                return response.read()
+        except (OSError, http.client.HTTPException) as error:
+            if attempt == attempts:
+                sys.exit(f"{url}: {error}")
+            time.sleep(5 * attempt)
+
+
 def main() -> None:
     target = Path(__file__).parent / "corpus"
     target.mkdir(exist_ok=True)
     for name, expected in SHA256.items():
         path = target / name
         if not path.exists():
-            with urllib.request.urlopen(BASE + name, timeout=60) as response:
-                path.write_bytes(response.read())
+            path.write_bytes(download(BASE + name))
         actual = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual != expected:
             path.unlink()

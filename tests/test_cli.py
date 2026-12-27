@@ -73,7 +73,7 @@ def test_verify_needs_ezdxf(sample, monkeypatch, capsys):
     with pytest.raises(SystemExit) as exit_info:
         main([str(sample), "--verify"])
     assert exit_info.value.code == 2
-    assert 'pip install "dwg2dxf[verify]"' in capsys.readouterr().err
+    assert "pip install ezdxf" in capsys.readouterr().err
 
 
 def test_version(capsys):

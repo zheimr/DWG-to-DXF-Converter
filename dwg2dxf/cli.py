@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(errors="replace")
 
     if args.verify and importlib.util.find_spec("ezdxf") is None:
-        parser.error('--verify needs ezdxf: pip install "dwg2dxf[verify]"')
+        parser.error("--verify needs ezdxf: pip install ezdxf")
 
     sources, missing = _collect(args.input, args.recursive)
     for name in missing:
