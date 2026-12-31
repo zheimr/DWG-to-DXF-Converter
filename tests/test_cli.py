@@ -76,6 +76,14 @@ def test_verify_needs_ezdxf(sample, monkeypatch, capsys):
     assert "pip install ezdxf" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("timeout", ["0", "-1", "nan", "inf"])
+def test_reject_invalid_timeout(timeout, capsys):
+    with pytest.raises(SystemExit) as exit_info:
+        main(["plan.dwg", "--timeout", timeout])
+    assert exit_info.value.code == 2
+    assert "--timeout" in capsys.readouterr().err
+
+
 def test_version(capsys):
     with pytest.raises(SystemExit) as exit_info:
         main(["--version"])
