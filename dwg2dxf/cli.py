@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import glob
 import importlib.util
+import math
 import sys
 import warnings
 from pathlib import Path
@@ -51,7 +52,7 @@ def _parser() -> argparse.ArgumentParser:
              "(default: the drawing's own)",
     )
     p.add_argument(
-        "--timeout", type=float, metavar="SECONDS",
+        "--timeout", type=_positive_timeout, metavar="SECONDS",
         help="give up on a drawing after this long",
     )
     p.add_argument(
@@ -178,6 +179,13 @@ def _verify(path: str, *, quiet: bool) -> bool:
 
 def _print_warning(message, category, filename, lineno, file=None, line=None):
     print(f"  WARN  {message}", file=sys.stderr)
+
+
+def _positive_timeout(text: str) -> float:
+    value = float(text)
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("must be a finite number greater than zero")
+    return value
 
 
 def _positive_int(text: str) -> int:
